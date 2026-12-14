@@ -2,7 +2,7 @@
 
 En **modo de prueba** podés consultar padrones, descargar fichas y ver los requisitos de los trámites sin una cuenta. Al elegir **Ingresar** y pulsar **Iniciar sesión** o **Crear cuenta**, el visor explica que esa opción está deshabilitada. Elegí **Volver al mapa** para seguir consultando. Los documentos del ensayo no tienen validez oficial.
 
-Usá el logo de Visor Urbano para volver al mapa inicial. En **Acerca de y créditos**, al pie del buscador, encontrás las fuentes de datos, el código de Lavalleja, el proyecto original y su licencia.
+Usá el logo de Visor Urbano para volver al mapa inicial. El logo de Bloomberg Philanthropies abre **Acerca de y créditos**, donde podés consultar las fuentes de datos, el código de Lavalleja, el proyecto original y su licencia. También podés abrir los créditos al pie del buscador.
 
 ## Explorar la muestra de Minas
 

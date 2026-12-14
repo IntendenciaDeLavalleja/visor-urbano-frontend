@@ -87,10 +87,11 @@ test('LIC-01 · reconocimiento, avisos y licencia del callejero accesibles', asy
   await page.goto('/')
   const header = page.getByRole('banner')
   const visor = header.getByRole('button', { name: /Visor Urbano Lavalleja/i })
-  const credito = page.getByRole('button', { name: 'Acerca de y créditos' })
-  for (const width of [1440, 831, 390, 320]) {
+  const credito = header.getByRole('button', { name: 'Bloomberg Philanthropies' })
+  for (const width of [1440, 831, 390, 375, 320]) {
     await page.setViewportSize({ width, height: 844 })
     await expect(visor).toBeInViewport({ ratio: 1 })
+    await expect(credito).toBeInViewport({ ratio: 1 })
     await expect(header).toHaveJSProperty('scrollWidth', width)
     await expect
       .poll(() =>
@@ -101,9 +102,8 @@ test('LIC-01 · reconocimiento, avisos y licencia del callejero accesibles', asy
               imgs.filter((img) => img instanceof HTMLImageElement && img.naturalWidth > 0).length,
           ),
       )
-      .toBe(1)
+      .toBe(2)
   }
-  await page.setViewportSize({ width: 1440, height: 900 })
   await credito.press('Enter')
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('link', { name: 'Visor Urbano' })).toHaveAttribute(

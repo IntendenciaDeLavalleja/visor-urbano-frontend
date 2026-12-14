@@ -36,6 +36,8 @@ import {
   vueloMinas,
   VolverEnsayo,
 } from './Minas'
+import visorUrbano from './marcas/visor-urbano.svg'
+import bloomberg from './marcas/bloomberg-philanthropies.svg'
 import './style.css'
 import './minas.css'
 import './paneles.css'
@@ -219,12 +221,20 @@ export function App() {
   return (
     <FluentProvider theme={theme} className="shell">
       <header className="top">
-        <button className="brand" onClick={() => go({})}>
-          <img src="/marca.svg" alt="" width="44" height="44" />
-          <span>
-            Visor Urbano<small>Lavalleja</small>
-          </span>
-        </button>
+        <div className="marcas">
+          <button className="marca-visor" onClick={() => go({})}>
+            <img src={visorUrbano} alt="Visor Urbano" width="107" height="48" />
+            <span>Lavalleja</span>
+          </button>
+          <button
+            className="marca-bloomberg"
+            onClick={() => open('about')}
+            title="Apoyo al proyecto original de Guadalajara · Ver créditos"
+            aria-haspopup="dialog"
+          >
+            <img src={bloomberg} alt="Bloomberg Philanthropies" width="120" height="37" />
+          </button>
+        </div>
         <nav>
           <button aria-current={!gestion ? 'page' : undefined} onClick={map}>
             <MapIcon />

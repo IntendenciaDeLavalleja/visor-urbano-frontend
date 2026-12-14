@@ -600,6 +600,9 @@ test(
         await expect(
           cabecera.getByRole("button", { name: /Visor Urbano Lavalleja/i }),
         ).toBeInViewport();
+        await expect(
+          cabecera.getByAltText("Bloomberg Philanthropies"),
+        ).toBeInViewport({ ratio: 1 });
         await expect(cabecera.getByTitle("Cerrar sesión")).toBeInViewport({
           ratio: 1,
         });

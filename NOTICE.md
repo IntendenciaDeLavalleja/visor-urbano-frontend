@@ -2,6 +2,8 @@
 
 Visor Urbano Lavalleja es un **fork y adaptación funcional de código abierto** del proyecto original Visor Urbano para la Intendencia Departamental de Lavalleja, Uruguay. El Gobierno de Guadalajara, México, desarrolló la iniciativa original con apoyo del Mayors Challenge 2016 de Bloomberg Philanthropies. Ese reconocimiento corresponde al proyecto de Guadalajara. No implica patrocinio ni aval de la versión de Lavalleja.
 
+La cabecera conserva los logotipos de [Visor Urbano](src/marcas/visor-urbano.svg) y [Bloomberg Philanthropies](src/marcas/bloomberg-philanthropies.svg) de la interfaz original de Guadalajara. Se incluyen los archivos [logo.svg](https://gitlab.com/visorurbano/frontend/-/blob/1b033236c197bb2b1465ff52dd420fb452ee4b51/src/assets/images/logo.svg) y [bloomberg_logo.svg](https://gitlab.com/visorurbano/frontend/-/blob/1b033236c197bb2b1465ff52dd420fb452ee4b51/src/assets/icons/visor/bloomberg_logo.svg) sin modificaciones.
+
 ## Código original
 
 Estas son las revisiones de Visor Urbano consultadas para la adaptación.

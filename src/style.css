@@ -229,24 +229,41 @@ select {
   border-bottom: 1px solid var(--line);
   box-shadow: 0 1px 4px #1836520c;
 }
-.brand {
-  gap: 10px;
-  text-align: start;
-  white-space: nowrap;
-  color: #112d51;
-  font-size: 1.335rem;
-  font-weight: 740;
-  letter-spacing: -0.045em;
-  line-height: 1.16;
+.marcas {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 18px;
 }
-.brand small {
+.marcas::before {
+  content: '';
+  order: 1;
+  border-inline-start: 1px solid var(--line);
+  block-size: 38px;
+}
+.marcas img {
   display: block;
-  font-size: 0.69rem;
-  font-weight: 685;
-  letter-spacing: 0.183em;
+  block-size: auto;
+}
+.marca-visor {
+  flex-direction: column;
+  gap: 3px;
+  color: var(--ink);
   text-transform: uppercase;
-  margin-block-start: 2px;
-  color: #52677e;
+  font-size: 0.625rem;
+  font-weight: 720;
+  letter-spacing: 0.31em;
+  line-height: 1;
+}
+.marca-visor img {
+  aspect-ratio: 148.04 / 66.29;
+}
+.marca-bloomberg {
+  order: 2;
+  min-block-size: 44px;
+}
+.marca-bloomberg img {
+  aspect-ratio: 110 / 34.255;
 }
 .top nav,
 .top-actions,
@@ -907,17 +924,22 @@ dialog .wide {
     gap: 0;
     padding-inline: 14px;
   }
-  .brand {
-    font-size: 1.09rem;
-    gap: 7px;
-    min-height: 60px;
+  .marcas {
+    min-block-size: 60px;
+    gap: 11px;
   }
-  .brand small {
-    font-size: 0.59rem;
+  .marcas::before {
+    block-size: 31px;
   }
-  .brand img {
-    width: 35px;
-    height: 35px;
+  .marca-visor {
+    font-size: 0.54rem;
+    letter-spacing: 0.21em;
+  }
+  .marca-visor img {
+    inline-size: 82px;
+  }
+  .marca-bloomberg img {
+    inline-size: 98px;
   }
   .top nav {
     order: 3;
@@ -1073,6 +1095,15 @@ dialog .wide {
 @media (max-width: 374px) {
   .top {
     padding-inline: 8px;
+  }
+  .marcas {
+    gap: 7px;
+  }
+  .marca-visor img {
+    inline-size: 74px;
+  }
+  .marca-bloomberg img {
+    inline-size: 84px;
   }
   .login .lucide {
     display: none;
