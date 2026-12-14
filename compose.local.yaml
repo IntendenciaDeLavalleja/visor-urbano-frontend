@@ -1,0 +1,5 @@
+# Solo en ensayo local. No usar en Coolify.
+services:
+  frontend:
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8189}:8080"

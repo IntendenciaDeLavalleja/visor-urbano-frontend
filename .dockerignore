@@ -1,0 +1,15 @@
+*
+!.npmrc
+!package.json
+!package-lock.json
+!tsconfig.json
+!vite.config.ts
+!index.html
+!src/
+!public/
+!15-visor.envsh
+!nginx.conf
+**/.env*
+**/*.pem
+**/*.key
+**/*.log
