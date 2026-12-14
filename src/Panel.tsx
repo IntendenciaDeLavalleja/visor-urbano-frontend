@@ -1,3 +1,4 @@
+import { saveGeoJson } from './geojson'
 import { useState } from 'react'
 import { Switch } from '@fluentui/react-components'
 import {
@@ -23,7 +24,7 @@ import {
   Camera,
 } from 'lucide-react'
 import { DetalleMinas, enlaceFicha } from './Minas'
-import { date, number, prefix, type Detail, type Layer, type Results } from './api'
+import { api, message, date, number, apiUrl, frontendOrigin, type Detail, type Layer, type Results } from './api'
 
 const symbols: Record<string, typeof Map> = {
   'ide-minas': Grid2x2,
@@ -53,7 +54,7 @@ export function LayerPicker({
         <Layers3 />
         <h2>Capas del mapa</h2>
       </div>
-      {layers.length === 0 && <p>No hay capas publicadas.</p>}
+      {layers.length === 0 && <p role="status">Todavía no hay capas publicadas.</p>}
       {layers.toReversed().map((l) => {
         const Icon = symbols[l.id] || Map
         return (
@@ -267,9 +268,11 @@ export function Ficha({
   activity: (s: string) => void
 }) {
   const [copy, copied] = useState('')
-  const url = location.origin + enlaceFicha(d)
+  const url = frontendOrigin + enlaceFicha(d)
   const origen = d.minas ? '?datos=ide' : ''
-  const recurso = prefix + '/padrones/' + d.id
+  const recurso = '/padrones/' + d.id
+  const [downloadError, setDownloadError] = useState('')
+  const geometry = recurso + '/geometria' + origen
   return (
     <article className="ficha">
       <button className="back link" onClick={back}>
@@ -334,17 +337,29 @@ export function Ficha({
         Iniciar trámite
         <ChevronRight />
       </button>
-      <a className="secondary wide" href={recurso + '/ficha.pdf' + origen} download>
+      <a className="secondary wide" href={apiUrl(recurso + '/ficha.pdf' + origen)} download>
         <FileDown />
         Descargar ficha PDF
       </a>
       <a
         className="secondary wide"
-        href={recurso + '/geometria' + origen}
+        href={apiUrl(geometry)}
+        onClick={async (e) => {
+          // El navegador ignora download si el JSON proviene de otro origen.
+          e.preventDefault()
+          const filename = e.currentTarget.download
+          setDownloadError('')
+          try {
+            saveGeoJson(filename, await api(geometry))
+          } catch (err) {
+            setDownloadError(message(err))
+          }
+        }}
         download={(d.minas ? 'minas-' + d.numero : 'padron-' + d.id) + '.geojson'}
       >
         Descargar geometría GeoJSON
       </a>
+      {downloadError && <p role="alert" className="error">{downloadError}</p>}
       <div className="heading">
         <Landmark />
         <h2>Normativa</h2>

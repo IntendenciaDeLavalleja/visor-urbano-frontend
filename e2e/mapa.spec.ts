@@ -1,3 +1,4 @@
+import { apiUrl } from './urls'
 import { expect, test, type Page } from '@playwright/test'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
@@ -126,7 +127,7 @@ test('LIC-01 · reconocimiento, avisos y licencia del callejero accesibles', asy
   await expect(page.getByRole('dialog')).not.toBeVisible()
 })
 test('PDF-01 · archivo informativo, verificación pública y hash', async ({ page, request }) => {
-  const r = await request.get('/api/v1/padrones?q=1234&localidad=Minas')
+  const r = await request.get(apiUrl('/padrones?q=1234&localidad=Minas'))
   const d = (await r.json()).items[0]
   await page.goto('/?padron=' + d.id)
   const file = page.waitForEvent('download')
@@ -134,7 +135,7 @@ test('PDF-01 · archivo informativo, verificación pública y hash', async ({ pa
   const pdf = await readFile(await (await file).path())
   expect(pdf.toString('ascii', 0, 4)).toEqual('%PDF')
   const sha = createHash('sha256').update(pdf).digest('hex')
-  const duplicate = await request.get('/api/v1/padrones/' + d.id + '/ficha.pdf')
+  const duplicate = await request.get(apiUrl('/padrones/' + d.id + '/ficha.pdf'))
   expect(
     createHash('sha256')
       .update(await duplicate.body())
@@ -153,7 +154,7 @@ test('MAP-02 · puntero, selección, volver y enlace de ventana', async ({ page 
   const prev = await page.locator('.map-credits span').innerText()
   await map.hover({ position: { x: 300, y: 260 } })
   await expect(page.locator('.map-credits span')).not.toHaveText(prev)
-  const search = await page.request.get('/api/v1/padrones?q=1234&localidad=Minas')
+  const search = await page.request.get(apiUrl('/padrones?q=1234&localidad=Minas'))
   const p = (await search.json()).items[0]
   await page.goto('/?padron=' + p.id, { waitUntil: 'networkidle' })
   await expect(page.getByText('Volver a la búsqueda')).toBeVisible()
@@ -237,7 +238,7 @@ test('CAT-01 · consultar requisitos sin sesión y abrir registro y recuperació
   expect((await downloaded).suggestedFilename()).toMatch(/^requisitos-\d+-v1\.pdf$/)
   await dialog.getByText('Ingresar a mis trámites').click()
   await dialog.getByText('Crear cuenta').click()
-  if (!(await (await page.request.get('/api/v1/sesion')).json()).acceso_publico) {
+  if (!(await (await page.request.get(apiUrl('/sesion'))).json()).acceso_publico) {
     await expect(dialog.getByRole('status')).toContainText('La creación de cuentas está deshabilitada')
     await dialog.getByRole('button', { name: 'Iniciar sesión' }).click()
     await expect(dialog.getByRole('status')).toContainText('El inicio de sesión está deshabilitado')

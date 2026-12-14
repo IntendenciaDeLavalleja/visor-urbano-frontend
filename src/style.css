@@ -229,42 +229,6 @@ select {
   border-bottom: 1px solid var(--line);
   box-shadow: 0 1px 4px #1836520c;
 }
-.marcas {
-  display: flex;
-  align-items: center;
-  flex: none;
-  gap: 18px;
-}
-.marcas::before {
-  content: '';
-  order: 1;
-  border-inline-start: 1px solid var(--line);
-  block-size: 38px;
-}
-.marcas img {
-  display: block;
-  block-size: auto;
-}
-.marca-visor {
-  flex-direction: column;
-  gap: 3px;
-  color: var(--ink);
-  text-transform: uppercase;
-  font-size: 0.625rem;
-  font-weight: 720;
-  letter-spacing: 0.31em;
-  line-height: 1;
-}
-.marca-visor img {
-  aspect-ratio: 148.04 / 66.29;
-}
-.marca-bloomberg {
-  order: 2;
-  min-block-size: 44px;
-}
-.marca-bloomberg img {
-  aspect-ratio: 110 / 34.255;
-}
 .brand {
   gap: 10px;
   text-align: start;
@@ -943,23 +907,6 @@ dialog .wide {
     gap: 0;
     padding-inline: 14px;
   }
-  .marcas {
-    min-block-size: 60px;
-    gap: 11px;
-  }
-  .marcas::before {
-    block-size: 31px;
-  }
-  .marca-visor {
-    font-size: 0.54rem;
-    letter-spacing: 0.21em;
-  }
-  .marca-visor img {
-    inline-size: 82px;
-  }
-  .marca-bloomberg img {
-    inline-size: 98px;
-  }
   .brand {
     font-size: 1.09rem;
     gap: 7px;
@@ -1126,15 +1073,6 @@ dialog .wide {
 @media (max-width: 374px) {
   .top {
     padding-inline: 8px;
-  }
-  .marcas {
-    gap: 7px;
-  }
-  .marca-visor img {
-    inline-size: 74px;
-  }
-  .marca-bloomberg img {
-    inline-size: 84px;
   }
   .login .lucide {
     display: none;

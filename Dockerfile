@@ -3,11 +3,12 @@ WORKDIR /srv
 COPY package*.json .npmrc ./
 RUN npm ci --no-audit
 COPY . .
-ARG VITE_MARCAS_ORIGINALES=0
+ARG VITE_API_BASE_URL
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 RUN npm run build
 FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
-COPY --chmod=0755 15-visor.envsh /docker-entrypoint.d/15-visor.envsh
-COPY nginx.conf /etc/nginx/templates/default.conf.template
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /srv/.build/visor-csp.conf /etc/nginx/visor-csp.conf
 COPY --from=build /srv/dist/ /usr/share/nginx/html/
 EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=5 \

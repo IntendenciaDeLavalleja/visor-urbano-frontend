@@ -7,7 +7,6 @@
 !index.html
 !src/
 !public/
-!15-visor.envsh
 !nginx.conf
 **/.env*
 **/*.pem

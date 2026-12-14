@@ -1,5 +1,5 @@
-# Solo en ensayo local. No usar en Coolify.
+# Solo para ensayo. El control de salud se hereda de la imagen.
 services:
   frontend:
     ports:
-      - "127.0.0.1:${HTTP_PORT:-8189}:8080"
+      - "127.0.0.1:8189:8080"

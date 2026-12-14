@@ -1,3 +1,4 @@
+import { saveGeoJson } from './geojson'
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import type { Feature, FeatureCollection, MultiPolygon } from 'geojson'
@@ -18,7 +19,7 @@ import {
   Trash2,
   Layers,
 } from 'lucide-react'
-import { api, message, number, prefix, type Detail, type Layer, type Results } from './api'
+import { api, message, number, apiUrl, frontendOrigin, type Detail, type Layer, type Results } from './api'
 import { installBase } from './streets'
 import { enlaceFicha, teselasMinas, nombreCorto, proyecto, vueloMinas } from './Minas'
 import { PanelIDE, colorCapa, colorSeleccion } from './PanelIDE'
@@ -33,16 +34,6 @@ export function surface(points: L.LatLng[]) {
     return sum + (b.lng - a.lng) * rad * (Math.sin(a.lat * rad) + Math.sin(b.lat * rad))
   }, 0)
   return (Math.abs(sum) * 6371008.8 ** 2) / 2
-}
-function save(file: string, value: unknown) {
-  const href = URL.createObjectURL(
-    new Blob([JSON.stringify(value)], { type: 'application/geo+json' }),
-  )
-  const link = document.createElement('a')
-  link.href = href
-  link.download = file + '.geojson'
-  link.click()
-  window.setTimeout(() => URL.revokeObjectURL(href), 1000)
 }
 const home: L.LatLngTuple = [-34.37685, -55.23645]
 const [oeste, sur, este, norte] = minas.hoja
@@ -331,7 +322,7 @@ export function MapView({
           return
         }
         if (!res.value) {
-          L.tileLayer(prefix + '/capas/' + l.id + '/xyz/' + l.version + '/{z}/{x}/{y}.png', {
+          L.tileLayer(apiUrl('/capas/' + l.id + '/xyz/' + l.version + '/{z}/{x}/{y}.png'), {
             opacity: l.opacidad,
           })
             .on('tileerror', () => {
@@ -572,7 +563,7 @@ export function MapView({
                 'mapa=' +
                 [p?.lat.toFixed(6), p?.lng.toFixed(6), zoom].join(',')
             setMeasure(false)
-            setLink(location.origin + '/?' + params)
+            setLink(frontendOrigin + '/?' + params)
             setShared(!shared)
             setCopied(false)
           }}
@@ -615,7 +606,7 @@ export function MapView({
                   const capa = layers.find((l) => l.id === parcelario)!
                   try {
                     const features = await elementos(capa, limitesVisibles(map), zoom)
-                    if (features.features.length) save('padrones-visibles', features)
+                    if (features.features.length) saveGeoJson('padrones-visibles.geojson', features)
                     else report('Sin padrones en esta ventana.')
                   } catch (e) {
                     report(message(e))
@@ -707,7 +698,7 @@ export function MapView({
               title="Descargar dibujo GeoJSON"
               className="icon"
               onClick={() =>
-                save('dibujo', {
+                saveGeoJson('dibujo.geojson', {
                   type: 'Polygon',
                   coordinates: [[...points, points[0]].map((p) => [p.lng, p.lat])],
                 })

@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
-import { api, date, message, prefix, useData, type Layer } from './api'
+import { api, date, message, apiUrl, useData, type Layer } from './api'
 interface Preview {
   valida: boolean
   version?: number | null
@@ -57,7 +57,7 @@ function NewLayer({ created }: { created: (id: string) => void }) {
       <form
         className="g-stack"
         method="post"
-        action={prefix + '/admin/capas'}
+        action={apiUrl('/admin/capas')}
         aria-labelledby={field + '-title'}
         onSubmit={submit}
       >
@@ -247,7 +247,7 @@ function LayerForm({ l, reload }: { l: AdminLayer; reload: () => void }) {
           <form
             className="g-stack"
             method="post"
-            action={prefix + '/admin/capas/' + l.id + '/importar'}
+            action={apiUrl('/admin/capas/' + l.id + '/importar')}
             aria-labelledby={formId + '-preview'}
             onSubmit={(e) => send(e, 'preview')}
           >
@@ -310,7 +310,7 @@ function LayerForm({ l, reload }: { l: AdminLayer; reload: () => void }) {
         className="g-stack"
         key={preview?.version}
         method="post"
-        action={prefix + '/admin/capas/' + l.id + '/publicar'}
+        action={apiUrl('/admin/capas/' + l.id + '/publicar')}
         aria-labelledby={formId + '-publish'}
         onSubmit={(e) => send(e, 'publish')}
       >

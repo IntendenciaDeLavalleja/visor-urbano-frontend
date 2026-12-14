@@ -1,5 +1,5 @@
 import L from 'leaflet'
-import type { Layer } from './api'
+import { staticData, type Layer } from './api'
 type Way = [string, string, [number, number][]]
 type Drawn = [string, string, L.Point[]]
 type Puerta = [number, number, string]
@@ -7,10 +7,7 @@ type Opciones = { foto: boolean; sitios: boolean; sinFondo: boolean; puertas?: L
 
 let cargaPuertas: Promise<Puerta[]> | undefined
 function cargarPuertas() {
-  cargaPuertas ??= fetch('/minas/puertas.json').then((r) => {
-    if (!r.ok) throw new Error()
-    return r.json()
-  })
+  cargaPuertas ??= staticData<Puerta[]>('/minas/puertas.json')
   return cargaPuertas
 }
 const land: Record<string, string> = {
@@ -134,8 +131,7 @@ export function installBase(
         pending = key
         controller = new AbortController()
         const { signal } = controller
-        fetch('/' + key + '.json', { signal })
-          .then((r) => r.json())
+        staticData<Way[]>('/' + key + '.json', signal)
           .then((rows) => {
             if (!signal.aborted) {
               saved[key] = rows

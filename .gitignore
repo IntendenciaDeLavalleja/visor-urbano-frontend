@@ -31,4 +31,4 @@ private/
 *.sqlite*
 *.env
 backups/
-src/marcas/*.svg
+.build/

@@ -41,15 +41,6 @@ import './minas.css'
 import './paneles.css'
 import './panel-ide.css'
 
-const marcas = import.meta.glob<string>('./marcas/*.svg', {
-  eager: true,
-  query: '?inline',
-  import: 'default',
-})
-const visorUrbano = marcas['./marcas/visor-urbano.svg']
-const bloomberg = marcas['./marcas/bloomberg-philanthropies.svg']
-const marcasOriginales =
-  import.meta.env.VITE_MARCAS_ORIGINALES === '1' && visorUrbano && bloomberg
 const Gestion = lazy(() => import('./Gestion'))
 const titles = {
   login: 'Acceso al visor',
@@ -69,7 +60,7 @@ type State = {
 }
 function read(): State {
   const p = new URLSearchParams(location.search)
-  if (location.pathname === '/admin/dashboard' || p.get('gestion') === '1') return { gestion: true }
+  if (p.get('gestion') === '1') return { ...history.state, gestion: true }
   if (ide && !history.state && (p.has('numero') || p.has('q'))) {
     return { query: { ...empty, q: p.get('numero') ?? p.get('q') ?? '' } }
   }
@@ -77,8 +68,10 @@ function read(): State {
 }
 
 function ruta(next: State) {
+  if (next.gestion && !ide) return '/?gestion=1'
   if (!ide) return next.id ? '/?padron=' + next.id : '/'
   const p = new URLSearchParams({ datos: 'ide' })
+  if (next.gestion) p.set('gestion', '1')
   if (next.id) p.set('padron', String(next.id))
   else if (next.query) p.set(/^\d+$/.test(next.query.q) ? 'numero' : 'q', next.query.q)
   return '/?' + p
@@ -89,6 +82,8 @@ export function App() {
     location.pathname === '/verificar' ? 'verify' : null,
   )
   const [user, setUser] = useState<User | null>(null)
+  const [sessionError, setSessionError] = useState('')
+  const [sessionChecked, setSessionChecked] = useState(false)
   const [publicAccess, setPublicAccess] = useState(false)
   const [expired, expire] = useState(false)
   const [loading, reload] = useState(0)
@@ -128,7 +123,7 @@ export function App() {
     loading,
   )
   const data = point || results.data
-  const problem = error || catalog.error || info.error || results.error
+  const problem = error || catalog.error || sessionError || info.error || results.error
   useEffect(() => {
     if (catalog.data) {
       const items = catalog.data.items
@@ -143,30 +138,34 @@ export function App() {
       setActivity('')
     }
     const out = () => {
-      if (location.pathname === '/admin/dashboard') {
-        location.replace(adminLogin)
-        return
-      }
       setUser(null)
+      if (read().gestion && !publicAccess) return
       expire(true)
       open('login')
     }
     window.addEventListener('popstate', back)
     window.addEventListener('expired', out)
-    const ctl = new AbortController()
-    api<Session>('/sesion', 'GET', undefined, ctl.signal)
-      .then((v) => {
-        setPublicAccess(v.acceso_publico === true)
-        if (!v.usuario && location.pathname === '/admin/dashboard') location.replace(adminLogin)
-        else setUser(v.usuario)
-      })
-      .catch(() => {})
     return () => {
-      ctl.abort()
       window.removeEventListener('popstate', back)
       window.removeEventListener('expired', out)
     }
-  }, [])
+  }, [publicAccess])
+  useEffect(() => {
+    const ctl = new AbortController()
+    setSessionError('')
+    setSessionChecked(false)
+    api<Session>('/sesion', 'GET', undefined, ctl.signal)
+      .then((v) => {
+        if (ctl.signal.aborted) return
+        setPublicAccess(v.acceso_publico === true)
+        setUser(v.usuario)
+        setSessionChecked(true)
+      })
+      .catch((e) => {
+        if (!ctl.signal.aborted) setSessionError(message(e))
+      })
+    return () => ctl.abort()
+  }, [loading])
   useEffect(() => {
     if (panel.current) panel.current.scrollTop = 0
   }, [route])
@@ -179,11 +178,7 @@ export function App() {
     else show((prev) => prev.map((l) => (l.id === capa.id ? capa : l)))
   }
   function go(next: State) {
-    history.pushState(
-      next,
-      '',
-      next.gestion && user?.roles.includes('admin') && !ide ? '/admin/dashboard' : ruta(next),
-    )
+    history.pushState(next, '', ruta(next))
     setRoute(next)
     collapse(false)
     expand(false)
@@ -224,29 +219,12 @@ export function App() {
   return (
     <FluentProvider theme={theme} className="shell">
       <header className="top">
-        {marcasOriginales ? (
-          <div className="marcas">
-            <button className="marca-visor" onClick={() => go({})}>
-              <img src={visorUrbano} alt="Visor Urbano" width="107" height="48" />
-              <span>Lavalleja</span>
-            </button>
-            <button
-              className="marca-bloomberg"
-              onClick={() => open('about')}
-              title="Apoyo al proyecto original de Guadalajara · Ver créditos"
-              aria-haspopup="dialog"
-            >
-              <img src={bloomberg} alt="Bloomberg Philanthropies" width="120" height="37" />
-            </button>
-          </div>
-        ) : (
-          <button className="brand" onClick={() => go({})}>
-            <img src="/marca.svg" alt="" width="44" height="44" />
-            <span>
-              Visor Urbano<small>Lavalleja</small>
-            </span>
-          </button>
-        )}
+        <button className="brand" onClick={() => go({})}>
+          <img src="/marca.svg" alt="" width="44" height="44" />
+          <span>
+            Visor Urbano<small>Lavalleja</small>
+          </span>
+        </button>
         <nav>
           <button aria-current={!gestion ? 'page' : undefined} onClick={map}>
             <MapIcon />
@@ -344,6 +322,11 @@ export function App() {
             </div>
             <div className="scrollpanel" id={consulta} ref={panel} inert={collapsed}>
               {!ide && !id && !data && catalog.data?.muestra_minas && <AbrirMinas />}
+              {route.gestion && sessionChecked && !user && (
+                <p role="status">
+                  No hay una sesión activa. <a href={adminLogin}>Acceder a administración</a>
+                </p>
+              )}
               {problem && (
                 <div className="error" role="alert">
                   {problem}{' '}
@@ -408,8 +391,8 @@ export function App() {
                       demo={!!catalog.data?.ensayo}
                     />
                   )}
-                  {!catalog.data && !problem ? (
-                    <Spinner label="Cargando capas" />
+                  {!catalog.data ? (
+                    !problem && <Spinner label="Cargando capas" />
                   ) : (
                     <LayerPicker
                       layers={fotoDisponible ? [ortofoto, ...layers] : layers}
@@ -419,9 +402,7 @@ export function App() {
                   )}
                   {muestra ? (
                     <div className="nota-minas">
-                      <p>
-                        Seleccioná un padrón para consultar su ficha. Cobertura de 3,05 km².
-                      </p>
+                      <p>Seleccioná un padrón para consultar su ficha. Cobertura de 3,05 km².</p>
                       <FuentesMinas />
                     </div>
                   ) : (

@@ -131,7 +131,9 @@ it('conserva el filtro al volver de un expediente y codifica caracteres especial
   fireEvent.click(await screen.findByRole('button', { name: 'Volver a la bandeja' }))
   await waitFor(() =>
     expect(
-      fetcher.mock.calls.filter(([path]) => path === '/api/v1/expedientes?q=A+%2B+B&pagina=1'),
+      fetcher.mock.calls.filter(([path]) =>
+        path.endsWith('/api/v1/expedientes?q=A+%2B+B&pagina=1'),
+      ),
     ).toHaveLength(2),
   )
   expect(screen.getByDisplayValue('A + B')).toBeTruthy()

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Tramite } from './GestionComun'
 import { FileDown, Info, X } from 'lucide-react'
-import { api, message, date, prefix, useData, type User, type Session } from './api'
+import { api, message, date, apiUrl, useData, type User, type Session } from './api'
 import { FuentesMinas } from './Minas'
 export function Modal({
   title,
@@ -427,7 +427,7 @@ export function Procedures({
               <a
                 className="secondary"
                 download
-                href={prefix + '/tramites/' + t.id + '/requisitos.pdf'}
+                href={apiUrl('/tramites/' + t.id + '/requisitos.pdf')}
               >
                 <FileDown />
                 Descargar requisitos

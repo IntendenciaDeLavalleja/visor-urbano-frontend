@@ -22,7 +22,7 @@ import {
   UserRound,
   Users,
 } from 'lucide-react'
-import { api, date, prefix, useData, type User, type Detail } from './api'
+import { api, date, apiUrl, useData, type User, type Detail } from './api'
 import { Areas, Auditoria, Catalogo, Perfil, Usuarios } from './GestionAdmin'
 import {
   Cargar,
@@ -153,7 +153,6 @@ const eventos: Record<string, string> = {
 }
 const directas = ['presentar', 'recibir', 'revisar', 'emitir', 'cerrar']
 const requiereRevisar = ['aprobar', 'rechazar']
-const descarga = (ruta: string) => prefix + ruta
 
 function Estado({ estado }: { estado: string }) {
   return (
@@ -188,7 +187,7 @@ function Nuevo({ padron, user, abrir }: { padron: Detail; user: User; abrir: Des
               <form
                 className="g-stack"
                 method="post"
-                action={prefix + '/expedientes'}
+                action={apiUrl('/expedientes')}
                 aria-label={`Solicitud para el padrón ${padron.numero}`}
                 onSubmit={(e) => {
                   e.preventDefault()
@@ -603,7 +602,7 @@ function Reportes({
                   <a
                     key={formato}
                     className="secondary"
-                    href={descarga('/reportes.' + formato + '?' + query)}
+                    href={apiUrl('/reportes.' + formato + '?' + query)}
                   >
                     <Download size={16} />
                     {formato.toUpperCase()}
@@ -970,7 +969,7 @@ function VistaExpediente({ inicial, volver }: { inicial: Expediente; volver: () 
                 </div>
                 <a
                   className="secondary"
-                  href={descarga('/adjuntos/' + a.id)}
+                  href={apiUrl('/adjuntos/' + a.id)}
                   aria-label={'Descargar ' + a.nombre + ' versión ' + a.version}
                 >
                   <Download size={16} />
@@ -1028,7 +1027,7 @@ function VistaExpediente({ inicial, volver }: { inicial: Expediente; volver: () 
                   </div>
                   <a
                     className="secondary"
-                    href={descarga('/documentos/' + d.id)}
+                    href={apiUrl('/documentos/' + d.id)}
                     aria-label={'Descargar ' + d.tipo}
                   >
                     <Download size={16} />

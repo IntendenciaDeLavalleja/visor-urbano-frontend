@@ -1,23 +1,114 @@
 import { useEffect, useState } from 'react'
-type PublicConfig = { api: string; allowed: string; site: string }
-const runtime = (window as Window & { VISOR_CONFIG?: PublicConfig }).VISOR_CONFIG
-const base = runtime?.api || import.meta.env.PUBLIC_API_BASE_URL || '/api/v1'
-const allowed = runtime?.allowed || import.meta.env.PUBLIC_ALLOWED_URLS || ''
-const apiUrl = new URL(base, location.origin)
-if (
-  ![location.origin, ...allowed.split(',').map((s: string) => s.trim())].includes(apiUrl.origin) ||
-  !['http:', 'https:'].includes(apiUrl.protocol) ||
-  (location.protocol === 'https:' && apiUrl.protocol !== 'https:') ||
-  apiUrl.username ||
-  apiUrl.password ||
-  apiUrl.search ||
-  apiUrl.hash ||
-  apiUrl.pathname.replace(/\/$/, '') !== '/api/v1'
-)
-  throw new Error('Revisá PUBLIC_API_BASE_URL y PUBLIC_ALLOWED_URLS')
-export const prefix = (apiUrl.origin === location.origin ? '' : apiUrl.origin) + '/api/v1'
-export const adminLogin = new URL('/admin/login', apiUrl).href
+import { endpoints } from './urls'
+
+// Vite valida y normaliza la misma base que utiliza para la CSP.
+export const { apiUrl, adminLogin, backendOrigin } = endpoints(import.meta.env.VITE_API_BASE_URL)
+export const frontendOrigin = window.location.origin
 let csrf = ''
+
+const statuses: Record<number, string> = {
+  400: 'Revisá los datos de la solicitud.',
+  401: 'Necesitás iniciar sesión para continuar.',
+  403: 'No tenés permiso para esta operación.',
+  404: 'No encontramos el recurso solicitado.',
+  500: 'El servidor no pudo completar la solicitud. Volvé a intentar.',
+  502: 'No se pudo acceder al servicio. Intentá de nuevo en unos minutos.',
+  503: 'El servicio está temporalmente fuera de línea. Intentá más tarde.',
+  504: 'El servicio tardó demasiado en responder. Volvé a intentar.',
+}
+const invalidData = 'El servicio devolvió datos que no se pudieron leer.'
+const network = 'No se pudo llegar al servicio. Revisá tu conexión y volvé a intentar.'
+const timeout = 'La consulta demoró demasiado. Volvé a intentar.'
+
+export class RequestError extends Error {
+  constructor(
+    public readonly kind: 'timeout' | 'network' | 'http' | 'html' | 'json',
+    message: string,
+    public readonly status?: number,
+  ) {
+    super(message)
+  }
+}
+
+// Solo los nombres fijos de recursos. No exponer parámetros, códigos ni identificadores.
+function endpoint(url: string) {
+  const path = new URL(url).pathname
+  const resource = path.match(
+    /^\/api\/v1\/(adjuntos|admin|areas|auditoria|avisos|capas|documentos|expedientes|informes|padrones|perfil|recuperar|registro|reportes|sesion|tramites|usuarios|verificar|ready|live)(?=[/.]|$)/,
+  )
+  return resource ? '/api/v1/' + resource[1] : path.startsWith('/api/') ? '/api/v1' : '/recursos'
+}
+
+function isNamedError(e: unknown, name: string) {
+  return typeof e === 'object' && e !== null && 'name' in e && e.name === name
+}
+
+async function requestJson<T>(url: string, init: RequestInit, signal?: AbortSignal): Promise<T> {
+  const method = init.method || 'GET'
+  const deadline = AbortSignal.timeout(method === 'GET' ? 18000 : 100000)
+  const started = performance.now()
+  let status: number | undefined
+  try {
+    const response = await fetch(url, {
+      ...init,
+      redirect: 'error',
+      signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
+    })
+    status = response.status
+    const text = await response.text()
+    const html = response.headers.get('content-type')?.includes('text/html') || /^\s*</.test(text)
+    let value
+    if (!html) {
+      try {
+        value = JSON.parse(text)
+      } catch {
+        if (response.ok) throw new RequestError('json', invalidData, status)
+      }
+    }
+    if (!response.ok) {
+      const detail =
+        status < 500 && typeof value?.error === 'string' && value.error !== 'Recurso no encontrado'
+          ? value.error
+          : ''
+      throw new RequestError(
+        'http',
+        detail || statuses[status] || 'No se pudo completar la solicitud.',
+        status,
+      )
+    }
+    if (html)
+      throw new RequestError(
+        'html',
+        'Se recibió una página web en lugar de los datos del visor.',
+        status,
+      )
+    if (value == null) throw new RequestError('json', invalidData, status)
+    return value as T
+  } catch (e) {
+    if (signal?.aborted || (isNamedError(e, 'AbortError') && !deadline.aborted)) throw e
+    const failure =
+      e instanceof RequestError
+        ? e
+        : deadline.aborted || isNamedError(e, 'TimeoutError')
+          ? new RequestError('timeout', timeout, status)
+          : new RequestError('network', network, status)
+    console.warn('Visor Urbano', {
+      endpoint: endpoint(url),
+      method,
+      status,
+      kind: failure.kind,
+      durationMs: Math.round(performance.now() - started),
+    })
+    throw failure
+  }
+}
+
+export function staticData<T>(path: string, signal?: AbortSignal) {
+  const url = new URL(path, frontendOrigin)
+  if (url.origin !== frontendOrigin) throw new Error('Recurso local inválido.')
+  return requestJson<T>(url.href, { credentials: 'omit' }, signal)
+}
+
 export async function api<T>(
   path: string,
   method = 'GET',
@@ -25,28 +116,40 @@ export async function api<T>(
   signal?: AbortSignal,
 ): Promise<T> {
   const headers = new Headers()
-  if (method !== 'GET' && csrf) headers.set('X-CSRF-Token', csrf)
-  if (data && !(data instanceof FormData)) headers.set('Content-Type', 'application/json')
-  const deadline = AbortSignal.timeout(method === 'GET' ? 18000 : 100000)
-  const r = await fetch(prefix + path, {
-    credentials: 'include',
-    method,
-    headers,
-    signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
-    body: data instanceof FormData ? data : JSON.stringify(data),
-  })
-  const value = await r.json().catch(() => null)
-  if (!r.ok || !value) {
-    if (r.status === 401 && path !== '/sesion') window.dispatchEvent(new Event('expired'))
-    if (r.status === 404 && csrf && path !== '/sesion') {
-      const session = await api<Session>('/sesion')
-      if (!session.usuario) window.dispatchEvent(new Event('expired'))
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && csrf) headers.set('X-CSRF-Token', csrf)
+  const form = data instanceof FormData
+  if (data !== undefined && !form) headers.set('Content-Type', 'application/json')
+  try {
+    const value = await requestJson<T & { csrf?: string }>(
+      apiUrl(path),
+      {
+        credentials: 'include',
+        method,
+        headers,
+        body: form ? data : JSON.stringify(data),
+      },
+      signal,
+    )
+    if (method === 'DELETE' && path === '/sesion') csrf = ''
+    else if (typeof value.csrf === 'string') csrf = value.csrf
+    return value
+  } catch (e) {
+    if (e instanceof RequestError && path !== '/sesion') {
+      let expired = e.status === 401
+      // Flask protege los recursos privados con un 404 si la sesión venció.
+      if (e.status === 404 && csrf) {
+        const session = await api<Session>('/sesion', 'GET', undefined, signal).catch(() => null)
+        expired = session?.usuario === null
+      }
+      if (expired) {
+        csrf = ''
+        window.dispatchEvent(new Event('expired'))
+      }
     }
-    throw new Error(value?.error || 'Servicio no disponible. Volvé a intentar.')
+    throw e
   }
-  if (value.csrf !== undefined) csrf = value.csrf || ''
-  return value as T
 }
+
 export function useData<T>(path: string, revision = 0) {
   const [state, set] = useState<{ path: string; data?: T; error?: string }>({ path: '' })
   useEffect(() => {
@@ -66,9 +169,11 @@ export function useData<T>(path: string, revision = 0) {
   return state.path === path ? state : { path }
 }
 export function message(e: unknown) {
+  if (isNamedError(e, 'AbortError')) return ''
+  if (isNamedError(e, 'TimeoutError')) return timeout
   return e instanceof Error && !(e instanceof TypeError || e instanceof DOMException)
     ? e.message
-    : 'No se pudo conectar. Volvé a intentar.'
+    : network
 }
 export const date = (v: string) =>
   v

@@ -24,7 +24,7 @@ it('crea una capa temática sin publicarla y la deja seleccionada', async () => 
     versiones: [],
   }
   const fetcher = vi.fn(async (ruta: string, init: RequestInit) => {
-    if (ruta !== '/api/v1/admin/capas') throw new Error('Ruta inesperada')
+    if (new URL(ruta).pathname !== '/api/v1/admin/capas') throw new Error('Ruta inesperada')
     if (init.method === 'POST') {
       creada = true
       return Response.json({ id: capa.id }, { status: 201 })

@@ -1,3 +1,4 @@
+import { apiUrl } from './urls'
 import { expect, test, type Page } from '@playwright/test'
 
 function controles(page: Page) {
@@ -111,7 +112,7 @@ test('Panel IDE · conserva la ficha y la posición al comparar foto y calles', 
 test('El fondo conserva las fichas 1514 y 1238, su normativa y los trámites', async ({ page }) => {
   const { abrir, panel, foto, imagen } = controles(page)
   for (const numero of ['1514', '1238']) {
-    const r = await page.request.get('/api/v1/padrones?localidad=Minas&q=' + numero)
+    const r = await page.request.get(apiUrl('/padrones?localidad=Minas&q=' + numero))
     const { id } = (await r.json()).items.find((p: { numero: string }) => p.numero === numero)
     await page.goto('/?padron=' + id, { waitUntil: 'networkidle' })
     const ficha = page.locator('.ficha')

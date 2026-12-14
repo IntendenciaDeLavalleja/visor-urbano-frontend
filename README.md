@@ -2,47 +2,61 @@
 
 **Proyecto de código abierto.** Visor Urbano Lavalleja es un fork y adaptación funcional de [Visor Urbano](https://gitlab.com/visorurbano), desarrollado originalmente por el Gobierno de Guadalajara, México. La reimplementación para Lavalleja se distribuye con la misma [licencia GNU AGPL v3](LICENSE.txt). Consultá el [código original, los créditos y los cambios](NOTICE.md).
 
-**Modo de prueba.** El mapa, las fichas y los requisitos de los trámites se pueden consultar sin cuenta. Al elegir **Iniciar sesión** o **Crear cuenta**, el visor informa que el acceso está temporalmente deshabilitado. El acceso administrativo por `/admin/login` sigue disponible.
+**Modo de prueba.** El mapa, las fichas y los requisitos de los trámites se pueden consultar sin cuenta. Al elegir **Iniciar sesión** o **Crear cuenta**, el visor informa que el acceso está temporalmente deshabilitado. El acceso administrativo sigue disponible en el dominio del backend.
 
 El backend controla el inicio de sesión, el registro y la recuperación de contraseña con `PUBLIC_AUTH_ENABLED=false` por defecto. Esta opción es independiente de `DEMO`. Para habilitar esos flujos, configurá `PUBLIC_AUTH_ENABLED=true`, recreá el backend y recargá la página. El frontend consulta `GET /api/v1/sesion` y solo muestra los formularios si `acceso_publico` es verdadero.
 
-Mapa interactivo y gestión de trámites con React, TypeScript, Fluent UI y Leaflet. Vite compila los recursos y Nginx sirve la aplicación en el puerto interno 8080. El navegador accede a la interfaz, a la API y a la administración por un único dominio.
+Mapa interactivo y gestión de trámites con React, TypeScript, Fluent UI y Leaflet. El navegador carga el visor y sus recursos locales desde [el sitio institucional](https://visorurbano.lavalleja.uy/) y se comunica directamente con la [API Flask](https://github.com/IntendenciaDeLavalleja/visor-urbano-backend) por HTTPS. El origen del visor se obtiene de `window.location.origin`.
 
 La [guía ciudadana](docs/manuales/ciudadania.md) explica cómo consultar padrones, descargar fichas y ver los requisitos sin cuenta.
 
 ## Despliegue en Coolify
 
-1. Desplegá antes el [backend y PostGIS](https://github.com/IntendenciaDeLavalleja/visor-urbano-backend#despliegue-en-coolify) en el mismo servidor. La red externa `visor-urbano-web` debe existir y ser exclusiva del entorno.
-2. En [Coolify con Docker Compose](https://coolify.io/docs/applications/builds/docker-compose) seleccioná la rama `main`, base `/` y archivo `/compose.yaml`. Reservá `compose.local.yaml` para el ensayo local.
-3. Configurá las variables de [.env.example](.env.example). Repetí exactamente `SITE_URL` y `VISOR_NETWORK` del backend. Nginx usa `BACKEND_URL=http://visor-urbano-api:8000` en la red interna. Conservá `PUBLIC_API_BASE_URL=/api/v1` para compartir dominio y sesión. Las claves de Flask, PostGIS y SMTP pertenecen al backend.
-4. Asigná el dominio exclusivamente al servicio `frontend`. Para el origen de ejemplo `SITE_URL=https://visor.example.org`, usá `https://visor.example.org:8080` en el campo de dominio de Coolify. El sufijo indica el puerto interno. Sustituí el dominio por el real y mantené `FORCE_HTTPS=true`.
-5. Desplegá y verificá el certificado, la página inicial, `/verificar` y `/admin/login`. El control `/healthz` comprueba Nginx. El control `/api/v1/ready` también comprueba la conexión con el backend, PostGIS y la versión del esquema. En producción debe devolver `ensayo=false`.
+1. Actualizá primero el [backend según la guía de Coolify](https://github.com/IntendenciaDeLavalleja/visor-urbano-backend/blob/main/docs/COOLIFY.md). Verificá en su dominio que `/api/v1/ready`, `/api/v1/capas` y `/api/v1/sesion` devuelvan 200. Una lista de capas vacía es válida.
+2. En la aplicación del frontend, elegí la rama `main`, método **Dockerfile**, directorio base `/`, archivo `/Dockerfile`, dominio `https://visorurbano.lavalleja.uy` y puerto interno `8080`. Traefik gestiona HTTPS en cada dominio.
+3. En **Environment Variables** dejá únicamente la siguiente [variable de compilación](https://coolify.io/docs/applications/configuration/environment-variables) de la aplicación. Marcá **Build Variable** y guardá. El valor es público.
 
-Nginx genera `/config.js` al arrancar. Para cambiar el origen público o el destino interno, actualizá las variables y recreá el servicio. Solo agregá orígenes y hosts adicionales si son necesarios. Conservá la marca local con `MARCAS_ORIGINALES=0`. La compilación pública omite los dos logotipos usados en los ensayos de la versión de origen y conserva los créditos escritos.
+   ```dotenv
+   VITE_API_BASE_URL=https://mapi.visorurbano.lavalleja.uy/api/v1
+   ```
 
-El [Dockerfile](Dockerfile) incluye un control de Nginx en `http://127.0.0.1:8080/healthz` cada 10 segundos. Si desplegás las imágenes por separado, consultá la [guía de red y comprobación de los tres servicios](https://github.com/IntendenciaDeLavalleja/visor-urbano-backend/blob/main/docs/COOLIFY.md).
+4. Reconstruí la imagen y desplegá. Si cambia la dirección, volvé a compilar. Vite valida la base y usa su origen para generar tanto las URLs como la política CSP de Nginx. Una URL ausente, con credenciales, con una ruta incorrecta o con HTTP fuera del equipo local detiene la compilación.
+5. Comprobá `/healthz` en el frontend, el mapa, una recarga de `/verificar` y los pedidos de capas y sesión en la pestaña Red del navegador. Deben ir al dominio de la API. El [Dockerfile](Dockerfile) comprueba Nginx en el puerto 8080 cada 10 segundos.
+
+### Sesión y recursos
+
+- [Ingresar a administración](https://mapi.visorurbano.lavalleja.uy/admin/login) abre el backend. Tras el segundo factor, el navegador regresa a `/?gestion=1`. Una recarga consulta la sesión y conserva el panel. Sin sesión se ofrece un enlace de ingreso. El cierre administrativo vuelve al login.
+- Ambos orígenes deben pertenecer al mismo sitio HTTPS. El [cliente HTTP](src/api.ts) incluye las cookies de la API y conserva el valor CSRF solo en memoria. El backend autoriza el origen exacto. Los archivos estáticos y las fuentes Inter se sirven localmente. Las teselas XYZ publicadas se piden a la API. La ortofoto de Minas y los extractos de OpenStreetMap se sirven desde el visor.
+- Nginx solo entrega archivos estáticos, las entradas `/` y `/verificar` y el control de salud. Las rutas `/api`, `/admin` y los archivos inexistentes en el frontend devuelven 404. Las aplicaciones pueden estar en servidores distintos.
+- Si falla una consulta, la consola indica el recurso, método, duración, clase de error y estado HTTP disponible. Si la API solo responde en `ready`, comprobá [el transporte HTTPS y los hosts](https://github.com/IntendenciaDeLavalleja/visor-urbano-backend/blob/main/docs/COOLIFY.md#diagnosticar-un-404).
 
 ## Ensayo local
 
-Prepará primero el [ensayo del backend](https://github.com/IntendenciaDeLavalleja/visor-urbano-backend#ensayo-local). Desde la raíz del frontend ejecutá el siguiente comando.
+Prepará el [ensayo del backend](https://github.com/IntendenciaDeLavalleja/visor-urbano-backend#ensayo-local) y creá un archivo `.env` en este directorio con una única línea. Usá el mismo nombre de host local en los dos proyectos para que el navegador pueda enviar la cookie de sesión.
 
-```sh
-docker compose --env-file ensayo.env.example -f compose.yaml -f compose.local.yaml up -d --build --wait
+```dotenv
+VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
 ```
 
-Abrí [el visor](http://127.0.0.1:8189/) y buscá el padrón 1234. En la [muestra de Minas](http://127.0.0.1:8189/?datos=ide) podés explorar 5.497 padrones y abrir el [Teatro Lavalleja](http://127.0.0.1:8189/?datos=ide&numero=4063). Para usar otro puerto definí `HTTP_PORT` en ambos proyectos y ajustá las direcciones. Para detener el frontend usá el mismo comando de Compose reemplazando `up -d --build --wait` por `stop`.
+```sh
+docker compose -f compose.yaml -f compose.local.yaml up -d --build --wait
+```
+
+Abrí [el visor](http://127.0.0.1:8189/) y buscá el padrón 1234. La [muestra de Minas](http://127.0.0.1:8189/?datos=ide) permite explorar 5.497 padrones y abrir el [Teatro Lavalleja](http://127.0.0.1:8189/?datos=ide&numero=4063). El [acceso administrativo local](http://127.0.0.1:8000/admin/login) vuelve al puerto 8189. Para detener el frontend usá `docker compose stop`.
 
 ## Desarrollo y pruebas
 
-Con Node 22 y el proxy local de ensayo en ejecución, usá `npm ci` y `npm run dev`. Si cambiaste el puerto, apuntá `VITE_PROXY_TARGET` al origen local correspondiente.
+Usá Node 22, el mismo `.env` local y la API de ensayo. Para desarrollo ejecutá `npm ci` y `npm run dev -- --host 127.0.0.1` y abrí [Vite](http://127.0.0.1:5173/). Para probar el retorno administrativo en Vite, el origen de retorno configurado en el backend debe coincidir con esa URL sin la barra final.
 
 ```sh
 npm run lint
 npm test
 npm run build
+npx playwright install chromium
+npm run e2e
 ```
 
-Para probar el aviso de modo de prueba, mantené el valor predeterminado `PUBLIC_AUTH_ENABLED=false`. Los recorridos de gestión requieren un backend de ensayo con `PUBLIC_AUTH_ENABLED=true`. Las pruebas de navegador modifican datos de ensayo. Requieren Chromium de Playwright y el backend local en `../visor-urbano-backend` o en la ruta de `VISOR_BACKEND_DIR`. Instalá el navegador con `npx playwright install chromium` y ejecutá `npm run e2e`. Las capturas y los resultados se guardan en `test-results/`.
+Playwright requiere el frontend de Compose en el puerto 8189 y el repositorio de la API en `../visor-urbano-backend`. Ejecutalo solo sobre una instalación aislada de ensayo. Crea cuentas y expedientes sintéticos. El modo de prueba conserva el ingreso administrativo. Para ejecutar también los recorridos de gestión ciudadana, habilitá `PUBLIC_AUTH_ENABLED=true` únicamente en el backend de ensayo y recrealo. Los resultados quedan en `test-results/`.
 
 ## Datos y créditos
 

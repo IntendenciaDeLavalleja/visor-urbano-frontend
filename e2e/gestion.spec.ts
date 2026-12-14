@@ -1,13 +1,20 @@
+import { adminLogin, apiUrl } from "./urls";
 import { execFileSync } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 // La cuenta solo existe en DEMO. No se persisten contraseñas, semillas, cookies ni trazas.
 test.use({ trace: "off", video: "off", screenshot: "off" });
-test.beforeEach(async ({ request }) => {
-  const estado = await request.get("/api/v1/sesion");
+test.beforeEach(async ({ request }, info) => {
+  const ready = await request.get(apiUrl("/ready"));
+  expect((await ready.json()).ensayo).toBe(true);
+  if (info.tags.includes("@admin")) return;
+  const estado = await request.get(apiUrl("/sesion"));
   expect(estado.ok()).toBe(true);
-  test.skip((await estado.json()).acceso_publico === false, "Requiere PUBLIC_AUTH_ENABLED=true");
+  test.skip(
+    (await estado.json()).acceso_publico === false,
+    "Requiere PUBLIC_AUTH_ENABLED=true",
+  );
 });
 const grupo = randomBytes(6).toString("hex");
 const password = randomBytes(24).toString("hex");
@@ -20,7 +27,8 @@ const base32 = binario
   .match(/.{5}/g)!
   .map((b) => alfabeto[parseInt(b, 2)])
   .join("");
-const email = (perfil: string) => perfil + "+" + grupo + "@ensayo.invalid";
+const email = (perfil: string, lote = grupo) =>
+  perfil + "+" + lote + "@ensayo.invalid";
 
 test("Minas · iniciar desde calles, ingresar y conservar el padrón de Catastro", async ({
   page,
@@ -59,8 +67,7 @@ test("Minas · iniciar desde calles, ingresar y conservar el padrón de Catastro
       .fill("Consulta de ensayo sobre el Teatro Lavalleja.");
     const respuesta = page.waitForResponse(
       (r) =>
-        r.request().method() === "POST" &&
-        r.url().endsWith("/api/v1/expedientes"),
+        r.request().method() === "POST" && r.url() === apiUrl("/expedientes"),
     );
     await boton(page, "Crear borrador").click();
     const creada = await respuesta;
@@ -113,7 +120,7 @@ function cli(accion: string, ...args: string[]) {
       ...args,
     ],
     {
-      cwd: process.env.VISOR_BACKEND_DIR || "../visor-urbano-backend",
+      cwd: "../visor-urbano-backend",
       env: { ...process.env, VU_DEMO_PASSWORD: password, VU_DEMO_OTP: base32 },
       stdio: ["ignore", "ignore", "pipe"],
       windowsHide: true,
@@ -129,6 +136,58 @@ const captura = async (p: Page, nombre: string) => {
     animations: "disabled",
   });
 };
+
+async function ingresarAdmin(p: Page, baseURL: string, lote = grupo) {
+  const fallos: string[] = [];
+  p.on("console", (m) => {
+    if (/form-action|content.security.policy/i.test(m.text()))
+      fallos.push("CSP: form-action");
+  });
+  await p.goto(adminLogin);
+  await p.getByLabel("Correo electrónico").fill(email("admin", lote));
+  await p.getByLabel("Contraseña", { exact: true }).fill(password);
+  const reto = await p.locator('label:has(input[name="captcha"])').innerText();
+  const suma = reto.match(/(\d) \+ (\d)/)!;
+  await p
+    .locator('input[name="captcha"]')
+    .fill(String(Number(suma[1]) + Number(suma[2])));
+  await boton(p, "Continuar").click();
+  await p.getByLabel("Código de seis dígitos").fill(codigo());
+  await boton(p, "Ingresar").click();
+  await expect(p).toHaveURL(baseURL + "/?gestion=1");
+  await p.reload();
+  await expect(p).toHaveURL(baseURL + "/?gestion=1");
+
+  expect(fallos).toEqual([]);
+}
+
+test(
+  "Administración · segundo factor, recarga de gestión y cierre",
+  { tag: "@admin" },
+  async ({ page, baseURL }) => {
+    const lote = randomBytes(6).toString("hex");
+    cli("usuarios-demo", "--grupo", lote);
+    try {
+      await ingresarAdmin(page, baseURL!, lote);
+      await expect(boton(page, "Usuarios")).toBeVisible();
+      await boton(page, "Volver al mapa").click();
+      await page
+        .getByRole("banner")
+        .getByRole("button", { name: "Trámites", exact: true })
+        .click();
+      await expect(page).toHaveURL(baseURL + "/?gestion=1");
+      await page.reload();
+      await expect(boton(page, "Usuarios")).toBeVisible();
+      await page.getByTitle("Cerrar sesión").click();
+      await expect(page).toHaveURL(adminLogin);
+      expect(
+        (await (await page.request.get(apiUrl("/sesion"))).json()).usuario,
+      ).toBeNull();
+    } finally {
+      cli("cerrar-grupo-demo", lote);
+    }
+  },
+);
 
 async function abrir(p: Page, numero: string) {
   if (await boton(p, "Volver a la bandeja").isVisible())
@@ -249,7 +308,7 @@ async function filtrarEmisiones(
   numero: string,
   canal: "web" | "ventanilla",
 ) {
-  const respuesta = await p.request.get("/api/v1/expedientes", {
+  const respuesta = await p.request.get(apiUrl("/expedientes"), {
     params: { q: numero },
   });
   expect(respuesta.ok()).toBe(true);
@@ -268,7 +327,7 @@ async function filtrarEmisiones(
   const informe = p.waitForResponse((r) => {
     const url = new URL(r.url());
     return (
-      url.pathname === "/api/v1/reportes" &&
+      url.origin + url.pathname === apiUrl("/reportes") &&
       url.searchParams.get("emitidos") === "1"
     );
   });
@@ -314,13 +373,11 @@ test(
   { tag: "@gestion" },
   async ({ browser, request, baseURL }) => {
     test.setTimeout(150000);
-    expect(baseURL).toBe(
-      "http://127.0.0.1:" + (process.env.HTTP_PORT || "8189"),
-    );
-    const ready = await request.get("/api/v1/ready");
+    expect(new URL(baseURL!).hostname).toBe("127.0.0.1");
+    const ready = await request.get(apiUrl("/ready"));
     expect((await ready.json()).ensayo).toBe(true);
     const resultados = await (
-      await request.get("/api/v1/padrones?q=1234&localidad=Minas")
+      await request.get(apiUrl("/padrones?q=1234&localidad=Minas"))
     ).json();
     const id = resultados.items[0].id;
     const abiertas: Page[] = [];
@@ -334,20 +391,7 @@ test(
       abiertas.push(p);
       p.setDefaultTimeout(8000);
       if (perfil === "admin") {
-        await p.goto("/admin/login");
-        await p.getByLabel("Correo electrónico").fill(email(perfil));
-        await p.getByLabel("Contraseña", { exact: true }).fill(password);
-        const reto = await p
-          .locator('label:has(input[name="captcha"])')
-          .innerText();
-        const suma = reto.match(/(\d) \+ (\d)/)!;
-        await p
-          .locator('input[name="captcha"]')
-          .fill(String(Number(suma[1]) + Number(suma[2])));
-        await boton(p, "Continuar").click();
-        await p.getByLabel("Código de seis dígitos").fill(codigo());
-        await boton(p, "Ingresar").click();
-        await expect(p).toHaveURL(/\/admin\/dashboard$/);
+        await ingresarAdmin(p, baseURL!);
       } else {
         await p.goto(formulario ? "/?padron=" + id : "/");
         await boton(p, formulario ? "Iniciar trámite" : "Ingresar").click();
@@ -603,6 +647,15 @@ test(
       ).toBeVisible();
       await captura(admin, "administracion");
       await probarFormulario(admin, persona, id);
+      const sinCSRF = await admin.request.delete(apiUrl("/sesion"), {
+        headers: { Origin: baseURL! },
+      });
+      expect(sinCSRF.status()).toBe(403);
+      await admin.getByTitle("Cerrar sesión").click();
+      await expect(admin).toHaveURL(adminLogin);
+      expect(
+        (await (await admin.request.get(apiUrl("/sesion"))).json()).usuario,
+      ).toBeNull();
       await boton(persona, "Mi perfil").click();
       await expect(
         persona.getByText(email("solicitante"), { exact: true }),

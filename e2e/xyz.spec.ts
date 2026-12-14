@@ -1,13 +1,14 @@
+import { apiUrl } from './urls'
 import { expect, test } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 function fixture(action: string) {
   execFileSync('docker', ['compose', 'exec', '-T', 'backend', 'python', '-m', 'tests.activar_xyz', action], {
-    cwd: process.env.VISOR_BACKEND_DIR || '../visor-urbano-backend',
+    cwd: '../visor-urbano-backend',
     windowsHide: true,
   })
 }
 test('MAP-06 · activar fondo XYZ local, recibir teselas y ocultarlo', async ({ page, request }) => {
-  const r = await request.get('/api/v1/ready')
+  const r = await request.get(apiUrl('/ready'))
   expect((await r.json()).ensayo).toEqual(true)
   fixture('activar')
   try {
