@@ -8,6 +8,8 @@ El backend controla el inicio de sesión, el registro y la recuperación de cont
 
 Mapa interactivo y gestión de trámites con React, TypeScript, Fluent UI y Leaflet. Vite compila los recursos y Nginx sirve la aplicación en el puerto interno 8080. El navegador accede a la interfaz, a la API y a la administración por un único dominio.
 
+La [guía ciudadana](docs/manuales/ciudadania.md) explica cómo consultar padrones, descargar fichas y ver los requisitos sin cuenta.
+
 ## Despliegue en Coolify
 
 1. Desplegá antes el [backend y PostGIS](https://github.com/IntendenciaDeLavalleja/visor-urbano-backend#despliegue-en-coolify) en el mismo servidor. La red externa `visor-urbano-web` debe existir y ser exclusiva del entorno.
@@ -17,6 +19,8 @@ Mapa interactivo y gestión de trámites con React, TypeScript, Fluent UI y Leaf
 5. Desplegá y verificá el certificado, la página inicial, `/verificar` y `/admin/login`. El control `/healthz` comprueba Nginx. El control `/api/v1/ready` también comprueba la conexión con el backend, PostGIS y la versión del esquema. En producción debe devolver `ensayo=false`.
 
 Nginx genera `/config.js` al arrancar. Para cambiar el origen público o el destino interno, actualizá las variables y recreá el servicio. Solo agregá orígenes y hosts adicionales si son necesarios. Conservá la marca local con `MARCAS_ORIGINALES=0`. La compilación pública omite los dos logotipos usados en los ensayos de la versión de origen y conserva los créditos escritos.
+
+El [Dockerfile](Dockerfile) incluye un control de Nginx en `http://127.0.0.1:8080/healthz` cada 10 segundos. Si desplegás las imágenes por separado, consultá la [guía de red y comprobación de los tres servicios](https://github.com/IntendenciaDeLavalleja/visor-urbano-backend/blob/main/docs/COOLIFY.md).
 
 ## Ensayo local
 
@@ -38,7 +42,7 @@ npm test
 npm run build
 ```
 
-Los recorridos de gestión requieren un backend de ensayo con `PUBLIC_AUTH_ENABLED=true`. Las pruebas de navegador modifican datos de ensayo. Requieren Chromium de Playwright y el backend local en `../visor-urbano-backend` o en la ruta de `VISOR_BACKEND_DIR`. Instalá el navegador con `npx playwright install chromium` y ejecutá `npm run e2e`. Las capturas y los resultados se guardan en `test-results/`.
+Para probar el aviso de modo de prueba, mantené el valor predeterminado `PUBLIC_AUTH_ENABLED=false`. Los recorridos de gestión requieren un backend de ensayo con `PUBLIC_AUTH_ENABLED=true`. Las pruebas de navegador modifican datos de ensayo. Requieren Chromium de Playwright y el backend local en `../visor-urbano-backend` o en la ruta de `VISOR_BACKEND_DIR`. Instalá el navegador con `npx playwright install chromium` y ejecutá `npm run e2e`. Las capturas y los resultados se guardan en `test-results/`.
 
 ## Datos y créditos
 
