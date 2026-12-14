@@ -10,3 +10,5 @@ COPY --chmod=0755 15-visor.envsh /docker-entrypoint.d/15-visor.envsh
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /srv/dist/ /usr/share/nginx/html/
 EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=5 \
+    CMD ["wget", "-q", "-T", "4", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
