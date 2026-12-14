@@ -1,5 +1,11 @@
 # Visor Urbano de Lavalleja · Frontend
 
+**Proyecto de código abierto.** Visor Urbano Lavalleja es un fork y adaptación funcional de [Visor Urbano](https://gitlab.com/visorurbano), desarrollado originalmente por el Gobierno de Guadalajara, México. La reimplementación para Lavalleja se distribuye con la misma [licencia GNU AGPL v3](LICENSE.txt). Consultá el [código original, los créditos y los cambios](NOTICE.md).
+
+**Modo de prueba.** El mapa, las fichas y los requisitos de los trámites se pueden consultar sin cuenta. Al elegir **Iniciar sesión** o **Crear cuenta**, el visor informa que el acceso está temporalmente deshabilitado. El acceso administrativo por `/admin/login` sigue disponible.
+
+El backend controla el inicio de sesión, el registro y la recuperación de contraseña con `PUBLIC_AUTH_ENABLED=false` por defecto. Esta opción es independiente de `DEMO`. Para habilitar esos flujos, configurá `PUBLIC_AUTH_ENABLED=true`, recreá el backend y recargá la página. El frontend consulta `GET /api/v1/sesion` y solo muestra los formularios si `acceso_publico` es verdadero.
+
 Mapa interactivo y gestión de trámites con React, TypeScript, Fluent UI y Leaflet. Vite compila los recursos y Nginx sirve la aplicación en el puerto interno 8080. El navegador accede a la interfaz, a la API y a la administración por un único dominio.
 
 ## Despliegue en Coolify
@@ -32,7 +38,7 @@ npm test
 npm run build
 ```
 
-Las pruebas de navegador modifican datos de ensayo. Requieren Chromium de Playwright y el backend local en `../visor-urbano-backend` o en la ruta de `VISOR_BACKEND_DIR`. Instalá el navegador con `npx playwright install chromium` y ejecutá `npm run e2e`. Las capturas y los resultados se guardan en `test-results/`.
+Los recorridos de gestión requieren un backend de ensayo con `PUBLIC_AUTH_ENABLED=true`. Las pruebas de navegador modifican datos de ensayo. Requieren Chromium de Playwright y el backend local en `../visor-urbano-backend` o en la ruta de `VISOR_BACKEND_DIR`. Instalá el navegador con `npx playwright install chromium` y ejecutá `npm run e2e`. Las capturas y los resultados se guardan en `test-results/`.
 
 ## Datos y créditos
 

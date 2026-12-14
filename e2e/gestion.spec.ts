@@ -4,6 +4,11 @@ import { expect, test, type Page } from "@playwright/test";
 
 // La cuenta solo existe en DEMO. No se persisten contraseñas, semillas, cookies ni trazas.
 test.use({ trace: "off", video: "off", screenshot: "off" });
+test.beforeEach(async ({ request }) => {
+  const estado = await request.get("/api/v1/sesion");
+  expect(estado.ok()).toBe(true);
+  test.skip((await estado.json()).acceso_publico === false, "Requiere PUBLIC_AUTH_ENABLED=true");
+});
 const grupo = randomBytes(6).toString("hex");
 const password = randomBytes(24).toString("hex");
 const secret = randomBytes(20);

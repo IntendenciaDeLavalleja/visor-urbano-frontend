@@ -842,6 +842,51 @@ dialog::backdrop {
 dialog h1 {
   margin: 0 23px 20px 0;
 }
+.trial-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  gap: 4px;
+  background: #eef2f7;
+  border-radius: 10px;
+}
+.trial-options button {
+  min-block-size: 40px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+.trial-options button:hover,
+.trial-options button[aria-pressed='true'] {
+  background: white;
+  box-shadow: var(--shadow);
+  color: var(--blue);
+}
+.trial-notice,
+.source-links {
+  background: var(--pale);
+  border-radius: 10px;
+  margin-block: 18px;
+  padding: 16px;
+}
+.trial-notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.trial-notice svg {
+  color: var(--blue);
+  margin-block-start: 1px;
+}
+.trial-notice p {
+  margin: 4px 0 0;
+  color: var(--ink);
+}
+.source-links h2 {
+  font-size: 1rem;
+}
+dialog .trial-access .wide {
+  margin-block: 8px 0;
+}
 dialog label,
 dialog .wide {
   margin-block: 16px;

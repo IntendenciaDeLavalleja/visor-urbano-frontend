@@ -237,6 +237,13 @@ test('CAT-01 · consultar requisitos sin sesión y abrir registro y recuperació
   expect((await downloaded).suggestedFilename()).toMatch(/^requisitos-\d+-v1\.pdf$/)
   await dialog.getByText('Ingresar a mis trámites').click()
   await dialog.getByText('Crear cuenta').click()
+  if (!(await (await page.request.get('/api/v1/sesion')).json()).acceso_publico) {
+    await expect(dialog.getByRole('status')).toContainText('La creación de cuentas está deshabilitada')
+    await dialog.getByRole('button', { name: 'Iniciar sesión' }).click()
+    await expect(dialog.getByRole('status')).toContainText('El inicio de sesión está deshabilitado')
+    await expect(dialog.locator('input, form')).toHaveCount(0)
+    return
+  }
   await expect(dialog.getByLabel('Nombre completo')).toBeVisible()
   await dialog.getByText('Volver al ingreso').click()
   await dialog.getByText('Recuperar contraseña').click()

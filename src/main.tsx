@@ -25,7 +25,7 @@ import {
   type Layer,
 } from './api'
 import { SearchForm, LayerPicker, Matches, Ficha, Trial, Hint, type Query } from './Panel'
-import { Modal, Login, Help, Verify, About, Procedures } from './Dialogs'
+import { Modal, Login, TrialAccess, Help, Verify, About, Procedures } from './Dialogs'
 import { MapView } from './MapView'
 import {
   AbrirMinas,
@@ -89,6 +89,7 @@ export function App() {
     location.pathname === '/verificar' ? 'verify' : null,
   )
   const [user, setUser] = useState<User | null>(null)
+  const [publicAccess, setPublicAccess] = useState(false)
   const [expired, expire] = useState(false)
   const [loading, reload] = useState(0)
   const [zoom, setZoom] = useState(15)
@@ -155,6 +156,7 @@ export function App() {
     const ctl = new AbortController()
     api<Session>('/sesion', 'GET', undefined, ctl.signal)
       .then((v) => {
+        setPublicAccess(v.acceso_publico === true)
         if (!v.usuario && location.pathname === '/admin/dashboard') location.replace(adminLogin)
         else setUser(v.usuario)
       })
@@ -418,8 +420,7 @@ export function App() {
                   {muestra ? (
                     <div className="nota-minas">
                       <p>
-                        Seleccioná un padrón para ver su ficha o iniciar un trámite de prueba.
-                        Cobertura de 3,05 km².
+                        Seleccioná un padrón para consultar su ficha. Cobertura de 3,05 km².
                       </p>
                       <FuentesMinas />
                     </div>
@@ -451,7 +452,13 @@ export function App() {
       {modal && (
         <Modal close={close} title={titles[modal]}>
           {modal === 'procedures' ? (
-            <Procedures padron={info.data?.numero} enter={() => enter(!!info.data)} />
+            <Procedures
+              padron={info.data?.numero}
+              enter={() => enter(!!info.data)}
+              publicAccess={publicAccess}
+            />
+          ) : modal === 'login' && !publicAccess ? (
+            <TrialAccess close={close} />
           ) : modal === 'login' ? (
             <Login
               expired={expired}
@@ -466,7 +473,11 @@ export function App() {
           ) : modal === 'verify' ? (
             <Verify />
           ) : (
-            <Help ide={ide} ideDisponible={!!catalog.data?.muestra_minas} />
+            <Help
+              ide={ide}
+              ideDisponible={!!catalog.data?.muestra_minas}
+              publicAccess={publicAccess}
+            />
           )}
         </Modal>
       )}

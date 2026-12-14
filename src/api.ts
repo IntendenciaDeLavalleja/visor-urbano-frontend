@@ -89,6 +89,7 @@ export interface User {
   activo: boolean
 }
 export interface Session {
+  acceso_publico: boolean
   usuario: User | null
   csrf: string
 }

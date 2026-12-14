@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Tramite } from './GestionComun'
-import { FileDown, X } from 'lucide-react'
+import { FileDown, Info, X } from 'lucide-react'
 import { api, message, date, prefix, useData, type User, type Session } from './api'
 import { FuentesMinas } from './Minas'
 export function Modal({
@@ -28,6 +28,43 @@ export function Modal({
     </dialog>
   )
 }
+export function TrialAccess({ close }: { close: () => void }) {
+  const [action, select] = useState<'login' | 'register' | null>(null)
+  return (
+    <div className="trial-access">
+      <div role="group" aria-label="Opciones de acceso" className="trial-options">
+        <button type="button" aria-pressed={action === 'login'} onClick={() => select('login')}>
+          Iniciar sesión
+        </button>
+        <button
+          type="button"
+          aria-pressed={action === 'register'}
+          onClick={() => select('register')}
+        >
+          Crear cuenta
+        </button>
+      </div>
+      <div className="trial-notice" role="status" aria-atomic="true">
+        <Info aria-hidden="true" />
+        <div>
+          <strong>Modo de prueba</strong>
+          <p>
+            {action === 'login'
+              ? 'El inicio de sesión está deshabilitado en esta versión de prueba.'
+              : action === 'register'
+                ? 'La creación de cuentas está deshabilitada en esta versión de prueba.'
+                : 'Por ahora no se puede iniciar sesión ni crear una cuenta.'}
+          </p>
+        </div>
+      </div>
+      <p>Podés explorar el mapa, consultar padrones y descargar fichas sin una cuenta.</p>
+      <button type="button" className="primary wide" onClick={close}>
+        Volver al mapa
+      </button>
+    </div>
+  )
+}
+
 export function Login({ done, expired }: { done: (user: User) => void; expired: boolean }) {
   const [mode, select] = useState('sesion')
   const [error, warn] = useState(expired ? 'Tu sesión venció. Volvé a ingresar.' : '')
@@ -193,19 +230,36 @@ export function About({ muestra = false }: { muestra?: boolean }) {
   return (
     <>
       <p>
-        Visor Urbano Lavalleja es una adaptación funcional para la Intendencia Departamental de
-        Lavalleja, Uruguay. Toma como referencia{' '}
-        <a href="https://visorurbano.guadalajara.gob.mx/inicio">Visor Urbano</a>, desarrollado
-        originalmente por el Gobierno de Guadalajara, México, con apoyo del Mayors Challenge 2016 de{' '}
-        <a href="https://www.bloomberg.org/">Bloomberg Philanthropies</a>. El reconocimiento
-        corresponde al proyecto original. No implica financiamiento, patrocinio ni aval de Bloomberg
-        Philanthropies a la implementación de Lavalleja.
+        Visor Urbano Lavalleja es un <strong>fork y adaptación de código abierto</strong> del
+        proyecto original{' '}
+        <a href="https://visorurbano.guadalajara.gob.mx/inicio">Visor Urbano</a>, desarrollado por
+        el Gobierno de Guadalajara, México, con apoyo del Mayors Challenge 2016 de{' '}
+        <a href="https://www.bloomberg.org/">Bloomberg Philanthropies</a>. No implica financiamiento,
+        patrocinio ni aval de Bloomberg Philanthropies a la implementación de Lavalleja.
       </p>
       <p>
-        Reescritura funcional con diseño propio. Consultá el{' '}
-        <a href="https://gitlab.com/visorurbano/frontend">proyecto original</a> y los{' '}
-        <a href="/avisos.txt">avisos de las dependencias</a>.
+        La versión de la Intendencia Departamental de Lavalleja, Uruguay, reimplementa la interfaz,
+        la gestión de trámites y el mapa con React, Flask y PostGIS.
       </p>
+      <section className="source-links" aria-label="Código fuente y licencia">
+        <h2>Código fuente y licencia</h2>
+        <p>
+          Consultá el{' '}
+          <a href="https://github.com/IntendenciaDeLavalleja/visor-urbano-frontend">frontend</a> y el{' '}
+          <a href="https://github.com/IntendenciaDeLavalleja/visor-urbano-backend">backend</a> de
+          Lavalleja bajo la licencia{' '}
+          <a href="https://github.com/IntendenciaDeLavalleja/visor-urbano-frontend/blob/main/LICENSE.txt">
+            GNU AGPL v3
+          </a>.
+        </p>
+        <p>
+          Proyecto original en GitLab ·{' '}
+          <a href="https://gitlab.com/visorurbano/frontend">Interfaz</a> ·{' '}
+          <a href="https://gitlab.com/visorurbano/backend">API</a> ·{' '}
+          <a href="https://gitlab.com/visorurbano/layer-backend">Capas</a>
+        </p>
+        <a href="/avisos.txt">Avisos de las dependencias</a>
+      </section>
       <p>
         Cartografía de referencia ©{' '}
         <a href="https://www.openstreetmap.org/copyright">OpenStreetMap y colaboradores</a> vía
@@ -241,7 +295,9 @@ export function About({ muestra = false }: { muestra?: boolean }) {
 export function Help({
   ide = false,
   ideDisponible = false,
+  publicAccess,
 }: {
+  publicAccess: boolean
   ide?: boolean
   ideDisponible?: boolean
 }) {
@@ -264,8 +320,7 @@ export function Help({
         </p>
         <p>
           Los puntos indican posiciones publicadas por la IDE. Los límites y superficies de Catastro
-          pueden diferir de lo que se ve en la foto. Podés iniciar un trámite de prueba desde la
-          ficha con cualquier fondo. El ensayo no otorga permisos oficiales.
+          pueden diferir de lo que se ve en la foto. El ensayo no otorga permisos oficiales.
         </p>
       </>
     )
@@ -292,14 +347,24 @@ export function Help({
         descargar el dibujo en GeoJSON.
       </p>
       <p>
-        La ficha es informativa. Para enviar una solicitud, ingresá con tu cuenta y elegí un trámite
-        habilitado.
+        La ficha es informativa.{' '}
+        {publicAccess
+          ? 'Para enviar una solicitud, ingresá con tu cuenta y elegí un trámite habilitado.'
+          : 'En modo de prueba podés consultar los requisitos sin iniciar sesión.'}
       </p>
     </>
   )
 }
 
-export function Procedures({ padron, enter }: { padron?: string; enter: () => void }) {
+export function Procedures({
+  padron,
+  enter,
+  publicAccess,
+}: {
+  padron?: string
+  enter: () => void
+  publicAccess: boolean
+}) {
   const { data, error } = useData<Tramite[]>('/tramites')
   return (
     <>
@@ -314,9 +379,11 @@ export function Procedures({ padron, enter }: { padron?: string; enter: () => vo
       ) : (
         <>
           <p>
-            {padron
-              ? 'Podés iniciar una solicitud con el padrón ' + padron + '.'
-              : 'Para iniciar, buscá un padrón y seleccioná «Iniciar trámite» en su ficha.'}
+            {!publicAccess
+              ? 'En modo de prueba podés consultar los requisitos, pero no presentar solicitudes.'
+              : padron
+                ? 'Podés iniciar una solicitud con el padrón ' + padron + '.'
+                : 'Para iniciar, buscá un padrón y seleccioná «Iniciar trámite» en su ficha.'}
           </p>
           {data.map((t) => (
             <details key={t.id} className="public-procedure">
